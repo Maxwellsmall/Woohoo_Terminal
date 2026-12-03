@@ -12,8 +12,7 @@ export default function TerminalHeader() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const settingsToggleRef = useRef<HTMLButtonElement>(null);
-  const { theme, setTheme, showVolume, setShowVolume, storageError } =
-    usePreferences();
+  const { theme, setTheme, storageError } = usePreferences();
 
   useEffect(() => {
     if (!mobileMenuOpen && !settingsOpen) return;
@@ -140,21 +139,8 @@ export default function TerminalHeader() {
                     </div>
                   </div>
 
-                  <label className="settings-volume-option">
-                    <span>Show chart volume</span>
-                    <input
-                      type="checkbox"
-                      checked={showVolume}
-                      onChange={(event) => setShowVolume(event.target.checked)}
-                    />
-                  </label>
-
                   <div className="settings-section">
                     <TokenSelector />
-                    <p className="settings-data-sources">
-                      Pair metrics: DexScreener · Historical candles:
-                      GeckoTerminal
-                    </p>
                   </div>
 
                   {storageError && (

@@ -28,6 +28,17 @@ export interface TokenSecurity {
   liquidityLocked: boolean | null;
 }
 
+export interface TokenLink {
+  label: string;
+  url: string;
+}
+
+export interface TokenSocial {
+  label: string;
+  handle?: string;
+  url?: string;
+}
+
 export interface Token {
   id: string;
   name: string;
@@ -35,6 +46,8 @@ export interface Token {
   network: string;
   contractAddress: string | null;
   logoUrl?: string;
+  websites?: TokenLink[];
+  socials?: TokenSocial[];
 
   dexId?: string;
   pairAddress?: string;

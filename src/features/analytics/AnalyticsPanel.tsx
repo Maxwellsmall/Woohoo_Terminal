@@ -1,43 +1,36 @@
 import { useSelectedToken } from "../../app/TokenContext";
 
-function formatCurrency(value: number | null): string {
-  if (value === null) return "Unavailable";
-
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    notation: "compact",
-    maximumFractionDigits: 2,
-  }).format(value);
-}
+const currency = new Intl.NumberFormat("en-US", {
+  style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2,
+});
 
 export default function AnalyticsPanel() {
   const { selectedToken } = useSelectedToken();
 
   const metrics = selectedToken
     ? [
-      ["MARKET CAP", formatCurrency(selectedToken.metrics.marketCapUsd)],
-      ["LIQUIDITY", formatCurrency(selectedToken.metrics.liquidityUsd)],
-      ["24H VOLUME", formatCurrency(selectedToken.metrics.volume24hUsd)],
-    ]
+      ["Market cap", selectedToken.metrics.marketCapUsd],
+      ["FDV", selectedToken.metrics.fdvUsd],
+      ["Liquidity", selectedToken.metrics.liquidityUsd],
+      ["24h volume", selectedToken.metrics.volume24hUsd],
+    ] as const
     : [];
 
   return (
     <div className="analytics-content">
       <div className="analytics-title">
-        <h2>PAIR ANALYTICS</h2>
-        <span>Dexscreener market data</span>
+        <h2>Pair analytics</h2>
       </div>
 
       {selectedToken ? (
-        <div className="analytics-grid">
+        <dl className="analytics-grid">
           {metrics.map(([label, value]) => (
-            <section className="analytics-metric" key={label}>
-              <span>{label}</span>
-              <strong>{value}</strong>
-            </section>
+            <div className="analytics-metric" key={label}>
+              <dt>{label}</dt>
+              <dd>{value === null ? "Unavailable" : currency.format(value)}</dd>
+            </div>
           ))}
-        </div>
+        </dl>
       ) : (
         <p className="analytics-empty" role="status">
           Pair analytics will appear when valid market data is available.

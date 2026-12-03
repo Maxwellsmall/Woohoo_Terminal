@@ -5,7 +5,7 @@ interface TokenSelectorProps {
 }
 
 export default function TokenSelector({ onSelect }: TokenSelectorProps) {
-  const { selectedToken, setSelectedToken, tokens, isLoading, isRefreshing } =
+  const { selectedToken, setSelectedToken, tokens, isLoading } =
     useSelectedToken();
 
   return (
@@ -34,16 +34,11 @@ export default function TokenSelector({ onSelect }: TokenSelectorProps) {
         )}
         {tokens.map((token) => (
           <option key={token.id} value={token.id}>
-            {token.symbol}/{token.quoteSymbol ?? "?"} · {token.dexId ?? "DEX"} ·{" "}
+            {token.symbol}/{token.quoteSymbol ?? "?"} · {" "}
             {token.network}
           </option>
         ))}
       </select>
-      {isRefreshing && (
-        <span className="sr-only" role="status">
-          Refreshing trading pairs
-        </span>
-      )}
     </div>
   );
 }

@@ -21,7 +21,7 @@ function formatAmount(value: number | null): string {
 }
 
 export default function TokenOverview({ token }: TokenOverviewProps) {
-  const [logoFailed, setLogoFailed] = useState(false);
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const [copyToast, setCopyToast] = useState<CopyToast | null>(null);
 
   useEffect(() => {
@@ -54,17 +54,18 @@ export default function TokenOverview({ token }: TokenOverviewProps) {
     { label: token.symbol, address: token.contractAddress },
     { label: token.quoteSymbol ?? "Quote", address: token.quoteContractAddress },
   ];
+  const links = [...(token.websites ?? []), ...(token.socials ?? [])];
 
   return (
     <section className="border-b border-white/10 pb-3">
       <div className="mb-3 flex items-center gap-2">
-        {token.logoUrl && !logoFailed ? (
+        {token.logoUrl && token.logoUrl !== failedLogo ? (
           <img
             src={token.logoUrl}
             alt={`${token.symbol} logo`}
             className="h-9 w-9 rounded-full object-cover"
             referrerPolicy="no-referrer"
-            onError={() => setLogoFailed(true)}
+            onError={(event) => setFailedLogo(event.currentTarget.src)}
           />
         ) : (
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-sm font-bold text-emerald-400">
@@ -77,7 +78,7 @@ export default function TokenOverview({ token }: TokenOverviewProps) {
             {token.name}
           </h2>
           <p className="truncate text-xs text-gray-400">
-            {token.network} · {token.dexId ?? "DEX"} · {token.symbol}/
+            {token.symbol}/
             {token.quoteSymbol ?? "Unavailable"}
           </p>
         </div>
@@ -94,6 +95,20 @@ export default function TokenOverview({ token }: TokenOverviewProps) {
           </a>
         )}
       </div>
+
+      {links.length > 0 && (
+        <ul className="token-info-links" aria-label="Token websites and socials">
+          {links.map((link, index) => (
+            <li key={`${link.label}:${index}`}>
+              {link.url ? (
+                <a href={link.url} target="_blank" rel="noopener noreferrer">
+                  {link.label} <ExternalLink size={12} aria-hidden="true" />
+                </a>
+              ) : <span>{link.label} {"handle" in link ? link.handle : null}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="mb-3 grid grid-cols-2 gap-2">
         <div className="rounded-lg border border-white/10 bg-white/3 p-2">

@@ -2,7 +2,7 @@ import { Activity } from "lucide-react";
 import { useSelectedToken } from "../../app/TokenContext";
 
 export default function MarketTicker() {
-  const { selectedToken, isLoading, error, isRefreshing } = useSelectedToken();
+  const { selectedToken, isLoading } = useSelectedToken();
 
   if (isLoading && !selectedToken) {
     return (
@@ -17,7 +17,7 @@ export default function MarketTicker() {
     return (
       <div className="market-ticker market-ticker-empty" role="status">
         <Activity size={14} />
-        <span>{error ?? "Market data unavailable"}</span>
+        <span>Market data unavailable</span>
       </div>
     );
   }
@@ -35,7 +35,7 @@ export default function MarketTicker() {
         }).format(value);
 
   return (
-    <div className="market-ticker" aria-live="polite">
+    <div className="market-ticker">
       <div className="market-ticker-symbol">
         <span>{selectedToken.symbol}</span>
         <span>/ USD</span>
@@ -74,7 +74,6 @@ export default function MarketTicker() {
         </strong>
       </div>
 
-      {isRefreshing && <span className="market-ticker-refresh">Updating</span>}
     </div>
   );
 }

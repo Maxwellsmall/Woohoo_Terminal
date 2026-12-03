@@ -1,116 +1,70 @@
 /* eslint-disable react-refresh/only-export-components */
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
 
-export type ThemePreference = "dark" | "light" | "system";
+export type ResolvedTheme = "dark" | "light";
+export type ThemePreference = ResolvedTheme | "system";
 
-interface Preferences {
+interface PreferencesContextValue {
   theme: ThemePreference;
-  showVolume: boolean;
-}
-
-interface PreferencesContextValue extends Preferences {
+  resolvedTheme: ResolvedTheme;
   storageError: string | null;
   setTheme: (theme: ThemePreference) => void;
-  setShowVolume: (showVolume: boolean) => void;
 }
 
 const STORAGE_KEY = "woohoo-terminal-preferences";
-const DEFAULT_PREFERENCES: Preferences = { theme: "dark", showVolume: true };
+const SYSTEM_LIGHT = "(prefers-color-scheme: light)";
+const PreferencesContext = createContext<PreferencesContextValue | undefined>(undefined);
 
-const PreferencesContext = createContext<PreferencesContextValue | undefined>(
-  undefined,
-);
-
-function isThemePreference(value: unknown): value is ThemePreference {
-  return value === "dark" || value === "light" || value === "system";
-}
-
-function readPreferences(): { preferences: Preferences; error: string | null } {
+function readTheme(): { theme: ThemePreference; error: string | null } {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (!stored) return { preferences: DEFAULT_PREFERENCES, error: null };
-
-    const parsed: unknown = JSON.parse(stored);
-    if (
-      typeof parsed !== "object" ||
-      parsed === null ||
-      !("theme" in parsed) ||
-      !("showVolume" in parsed) ||
-      !isThemePreference(parsed.theme) ||
-      typeof parsed.showVolume !== "boolean"
-    ) {
-      throw new Error("Saved preferences have an invalid format.");
+    if (!stored) return { theme: "dark", error: null };
+    const value: unknown = JSON.parse(stored);
+    if (typeof value === "object" && value !== null && "theme" in value &&
+      (value.theme === "dark" || value.theme === "light" || value.theme === "system")) {
+      return { theme: value.theme, error: null };
     }
-
-    return {
-      preferences: { theme: parsed.theme, showVolume: parsed.showVolume },
-      error: null,
-    };
-  } catch (error) {
-    console.error("Unable to read saved preferences", error);
-    return {
-      preferences: DEFAULT_PREFERENCES,
-      error: "Saved preferences could not be read; using defaults.",
-    };
+  } catch {
+    // Use the default theme when preferences cannot be read.
   }
+  return { theme: "dark", error: "Saved theme could not be read. Using dark mode." };
+}
+
+function subscribeToSystemTheme(notify: () => void) {
+  const media = window.matchMedia(SYSTEM_LIGHT);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
+
+function readSystemTheme() {
+  return window.matchMedia(SYSTEM_LIGHT).matches;
 }
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
-  const [initialState] = useState(readPreferences);
-  const [preferences, setPreferences] = useState(initialState.preferences);
-  const [storageError, setStorageError] = useState(initialState.error);
+  const [initial] = useState(readTheme);
+  const [theme, setPreference] = useState(initial.theme);
+  const [storageError, setStorageError] = useState(initial.error);
+  const systemIsLight = useSyncExternalStore(subscribeToSystemTheme, readSystemTheme);
+  const resolvedTheme = theme === "system" ? systemIsLight ? "light" : "dark" : theme;
 
   useEffect(() => {
-    const applyTheme = (systemPrefersLight: boolean) => {
-      const theme =
-        preferences.theme === "system"
-          ? systemPrefersLight
-            ? "light"
-            : "dark"
-          : preferences.theme;
-      document.documentElement.dataset.theme = theme;
-    };
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: light)");
-    const updateSystemTheme = () => applyTheme(mediaQuery.matches);
+    document.documentElement.dataset.theme = resolvedTheme;
+  }, [resolvedTheme]);
 
-    updateSystemTheme();
-    mediaQuery.addEventListener("change", updateSystemTheme);
-    return () => mediaQuery.removeEventListener("change", updateSystemTheme);
-  }, [preferences.theme]);
-
-  const updatePreferences = (next: Preferences) => {
-    setPreferences(next);
+  function setTheme(next: ThemePreference) {
+    setPreference(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme: next }));
       setStorageError(null);
-    } catch (error) {
-      console.error("Unable to save preferences", error);
-      setStorageError("Preferences could not be saved in this browser.");
+    } catch {
+      setStorageError("The theme could not be saved in this browser.");
     }
-  };
-
-  const value = useMemo(
-    () => ({
-      ...preferences,
-      storageError,
-      setTheme: (theme: ThemePreference) =>
-        updatePreferences({ ...preferences, theme }),
-      setShowVolume: (showVolume: boolean) =>
-        updatePreferences({ ...preferences, showVolume }),
-    }),
-    [preferences, storageError],
-  );
+  }
 
   return (
-    <PreferencesContext.Provider value={value}>
+    <PreferencesContext.Provider value={{ theme, resolvedTheme, storageError, setTheme }}>
       {children}
     </PreferencesContext.Provider>
   );
@@ -118,8 +72,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
 export function usePreferences() {
   const context = useContext(PreferencesContext);
-  if (!context) {
-    throw new Error("usePreferences must be used inside PreferencesProvider");
-  }
+  if (!context) throw new Error("usePreferences must be used inside PreferencesProvider");
   return context;
 }

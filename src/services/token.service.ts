@@ -1,7 +1,8 @@
-import type { MarketPeriod, Token, TokenPeriodMetrics } from "../types";
+import type { MarketPeriod, Token, TokenLink, TokenPeriodMetrics, TokenSocial } from "../types";
 
-const TOKEN_ADDRESS = "0x9244708F469199C2e1bC613d31e615E33Bf87777";
-const DEXSCREENER_URL = `https://api.dexscreener.com/latest/dex/tokens/${TOKEN_ADDRESS}`;
+export const TOKEN_ADDRESS = "0x9244708F469199C2e1bC613d31e615E33Bf87777";
+const API_BASE = "https://api.dexscreener.com/latest/dex";
+const REQUEST_TIMEOUT_MS = 10_000;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -50,24 +51,52 @@ function mapPeriodMetrics(
   };
 }
 
-function safeDexscreenerUrl(value: unknown): string | undefined {
+function httpUrl(value: unknown): URL | undefined {
   const url = nonEmptyString(value);
   if (!url) return undefined;
-
   try {
     const parsed = new URL(url);
-    if (
-      parsed.protocol === "https:" &&
-      (parsed.hostname === "dexscreener.com" ||
-        parsed.hostname.endsWith(".dexscreener.com"))
-    ) {
-      return parsed.toString();
-    }
+    if ((parsed.protocol === "https:" || parsed.protocol === "http:") && !parsed.username && !parsed.password) return parsed;
   } catch {
     return undefined;
   }
-
   return undefined;
+}
+
+function pairKey(chainId: string, address: string) {
+  const pairAddress = /^0x[\da-f]+$/i.test(address) ? address.toLowerCase() : address;
+  return `${chainId.toLowerCase()}:${pairAddress}`;
+}
+
+export function dexScreenerPairUrl(chainId: string, pairAddress: string) {
+  return `https://dexscreener.com/${encodeURIComponent(chainId)}/${encodeURIComponent(pairAddress)}`;
+}
+
+function mapWebsites(value: unknown): TokenLink[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((website) => {
+    if (!isRecord(website)) return [];
+    const url = httpUrl(website.url);
+    return url ? [{ url: url.href, label: nonEmptyString(website.label) ?? url.hostname }] : [];
+  });
+}
+
+function mapSocials(value: unknown): TokenSocial[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((social) => {
+    if (!isRecord(social)) return [];
+    const platform = nonEmptyString(social.type) ?? nonEmptyString(social.platform);
+    const handle = nonEmptyString(social.handle)?.replace(/^@/, "");
+    let url = httpUrl(social.url)?.href;
+    const name = platform?.toLowerCase();
+    if (!url && handle && /^[\w.]+$/.test(handle)) {
+      if (name === "twitter" || name === "x") url = `https://x.com/${handle}`;
+      if (name === "telegram") url = `https://t.me/${handle}`;
+    }
+    if (!url && !handle) return [];
+    const label = name === "twitter" || name === "x" ? "X" : (platform ? platform[0].toUpperCase() + platform.slice(1) : "Social");
+    return [{ label, handle, url }];
+  });
 }
 
 function mapDexPair(value: unknown): Token | null {
@@ -112,19 +141,22 @@ function mapDexPair(value: unknown): Token | null {
   };
   const info = isRecord(value.info) ? value.info : null;
   const pairCreatedAt = finiteNumber(value.pairCreatedAt);
-  const imageUrl = nonEmptyString(info?.imageUrl);
+  const imageUrl = httpUrl(info?.imageUrl);
   const dexId = nonEmptyString(value.dexId);
+  const apiPairUrl = httpUrl(value.url);
 
   return {
-    id: `${chainId}:${pairAddress}`.toLowerCase(),
+    id: pairKey(chainId, pairAddress),
     name,
     symbol,
     network: chainId,
-    contractAddress: TOKEN_ADDRESS,
-    ...(imageUrl ? { logoUrl: imageUrl } : {}),
+    contractAddress: baseAddress,
+    ...(imageUrl?.protocol === "https:" ? { logoUrl: imageUrl.href } : {}),
+    ...(Array.isArray(info?.websites) ? { websites: mapWebsites(info.websites) } : {}),
+    ...(Array.isArray(info?.socials) ? { socials: mapSocials(info.socials) } : {}),
     ...(dexId ? { dexId } : {}),
     pairAddress,
-    pairUrl: safeDexscreenerUrl(value.url),
+    pairUrl: apiPairUrl?.origin === "https://dexscreener.com" ? apiPairUrl.href : dexScreenerPairUrl(chainId, pairAddress),
     quoteSymbol,
     quoteContractAddress: quoteAddress,
     pairCreatedAt,
@@ -148,71 +180,55 @@ function mapDexPair(value: unknown): Token | null {
   };
 }
 
+async function fetchDexScreener(path: string, signal?: AbortSignal): Promise<JsonRecord> {
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/${path}`, {
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      headers: { Accept: "application/json" },
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new Error(timeout.aborted ? "DexScreener did not respond in time." : "Unable to connect to DexScreener.", { cause: error });
+  }
+
+  if (response.status === 429) throw new Error("DexScreener rate limit reached. Try again shortly.");
+  if (!response.ok) throw new Error(`DexScreener request failed (HTTP ${response.status}).`);
+
+  const payload: unknown = await response.json().catch(() => null);
+  if (!isRecord(payload)) throw new Error("DexScreener returned an invalid response.");
+  return payload;
+}
+
 export const tokenService = {
   async getTokens(signal?: AbortSignal): Promise<Token[]> {
-    let response: Response;
-    try {
-      response = await fetch(DEXSCREENER_URL, {
-        signal,
-        headers: { Accept: "application/json" },
-      });
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      throw new Error(
-        "Unable to connect to Dexscreener. Check your connection and try again.",
-        { cause: error },
-      );
+    const payload = await fetchDexScreener(`tokens/${TOKEN_ADDRESS}`, signal);
+    if (!Array.isArray(payload.pairs) && payload.pairs !== null) {
+      throw new Error("DexScreener returned an invalid trading-pair list.");
     }
 
-    if (!response.ok) {
-      if (response.status === 429) {
-        throw new Error(
-          "Dexscreener rate limit reached. Your last successful market data is being kept; please try again shortly.",
-        );
-      }
-
-      throw new Error(`Dexscreener request failed: HTTP ${response.status}.`);
-    }
-
-    let payload: unknown;
-    try {
-      payload = await response.json();
-    } catch {
-      throw new Error("Dexscreener returned an unreadable response.");
-    }
-
-    if (!isRecord(payload) || !("pairs" in payload)) {
-      throw new Error("Dexscreener returned an invalid response structure.");
-    }
-
-    if (payload.pairs !== null && !Array.isArray(payload.pairs)) {
-      throw new Error("Dexscreener returned a malformed trading-pair list.");
-    }
-
-    const pairs = Array.isArray(payload.pairs) ? payload.pairs : [];
     const uniquePairs = new Map<string, Token>();
-
-    for (const pair of pairs) {
+    for (const pair of payload.pairs ?? []) {
       const token = mapDexPair(pair);
-      if (token && !uniquePairs.has(token.id)) {
-        uniquePairs.set(token.id, token);
-      }
+      if (token && !uniquePairs.has(token.id)) uniquePairs.set(token.id, token);
     }
-
-    const tokens = [...uniquePairs.values()].sort((first, second) => {
-      const firstLiquidity = first.metrics.liquidityUsd;
-      const secondLiquidity = second.metrics.liquidityUsd;
-      if (firstLiquidity === null) return secondLiquidity === null ? 0 : 1;
-      if (secondLiquidity === null) return -1;
-      return secondLiquidity - firstLiquidity;
-    });
-
-    if (tokens.length === 0) {
-      throw new Error(
-        "Dexscreener returned no valid trading pairs for the Woohoo contract.",
-      );
-    }
-
+    const tokens = [...uniquePairs.values()].sort((a, b) =>
+      (b.metrics.liquidityUsd ?? -1) - (a.metrics.liquidityUsd ?? -1));
+    if (tokens.length === 0) throw new Error("DexScreener returned no trading pairs for the Woohoo contract.");
     return tokens;
   },
+
+  async getPair(chainId: string, pairAddress: string, signal?: AbortSignal): Promise<Token> {
+    const payload = await fetchDexScreener(`pairs/${encodeURIComponent(chainId)}/${encodeURIComponent(pairAddress)}`, signal);
+    const candidates = Array.isArray(payload.pairs) ? [payload.pair, ...payload.pairs] : [payload.pair];
+    const selectedId = pairKey(chainId, pairAddress);
+
+    for (const candidate of candidates) {
+      const token = mapDexPair(candidate);
+      if (token?.id === selectedId) return token;
+    }
+    throw new Error("DexScreener did not return the selected trading pair.");
+  },
+
 };
