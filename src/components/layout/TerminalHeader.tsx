@@ -4,7 +4,7 @@ import { Menu, Settings2, X } from "lucide-react";
 import { usePreferences, type ThemePreference } from "../../app/PreferencesContext";
 import MarketTicker from "../ui/MarketTicker";
 import TokenSelector from "../ui/TokenSelector";
-import WalletButton from "../ui/WalletButton";
+// import WalletButton from "../ui/WalletButton";
 import Logo from "./Logo";
 
 export default function TerminalHeader() {
@@ -151,7 +151,7 @@ export default function TerminalHeader() {
                 </section>
               )}
             </div>
-            <WalletButton />
+            {/* <WalletButton /> */}
           </div>
         </nav>
 
