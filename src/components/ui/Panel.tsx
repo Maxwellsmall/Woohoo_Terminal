@@ -15,12 +15,12 @@ export default function Panel({
 }: PanelProps) {
   return (
     <section
-      className={`min-w-0 rounded-xl border border-white/10 bg-[#101513] ${className}`}
+      className={`min-w-0 rounded-2xl border border-[color:var(--market-divider)] bg-[color:var(--terminal-panel)] shadow-[var(--shadow)] ${className}`}
     >
       {(title || action) && (
-        <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+        <div className="flex items-center justify-between gap-3 border-b border-[color:var(--market-divider)] px-4 py-3">
           {title && (
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-200">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[color:var(--market-muted)]">
               {title}
             </h2>
           )}

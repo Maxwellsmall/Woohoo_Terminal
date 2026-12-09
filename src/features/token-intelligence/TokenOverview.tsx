@@ -20,6 +20,13 @@ function formatAmount(value: number | null): string {
   }).format(value);
 }
 
+const statCard =
+  "rounded-xl border border-[color:var(--market-divider)] bg-[color:var(--market-surface)] p-2.5";
+const statLabel =
+  "block text-[10px] font-medium uppercase tracking-wide text-[color:var(--market-muted)]";
+const statValue =
+  "mt-1 block text-[11px] font-semibold text-[color:var(--market-value)]";
+
 export default function TokenOverview({ token }: TokenOverviewProps) {
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const [copyToast, setCopyToast] = useState<CopyToast | null>(null);
@@ -57,7 +64,7 @@ export default function TokenOverview({ token }: TokenOverviewProps) {
   const links = [...(token.websites ?? []), ...(token.socials ?? [])];
 
   return (
-    <section className="border-b border-white/10 pb-3">
+    <section className="border-b border-[color:var(--market-divider)] pb-3">
       <div className="mb-3 flex items-center gap-2">
         {token.logoUrl && token.logoUrl !== failedLogo ? (
           <img
@@ -68,16 +75,16 @@ export default function TokenOverview({ token }: TokenOverviewProps) {
             onError={(event) => setFailedLogo(event.currentTarget.src)}
           />
         ) : (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-sm font-bold text-emerald-400">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--primary-soft)] text-sm font-bold text-[color:var(--primary)]">
             {token.symbol.slice(0, 2)}
           </div>
         )}
 
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold text-white">
+          <h2 className="truncate text-sm font-semibold text-[color:var(--market-value)]">
             {token.name}
           </h2>
-          <p className="truncate text-xs text-gray-400">
+          <p className="truncate text-xs text-[color:var(--market-muted)]">
             {token.symbol}/
             {token.quoteSymbol ?? "Unavailable"}
           </p>
@@ -89,7 +96,7 @@ export default function TokenOverview({ token }: TokenOverviewProps) {
             rel="noopener noreferrer"
             aria-label="Open market pair"
             title="Open market pair"
-            className="shrink-0 text-emerald-400 hover:text-emerald-300"
+            className="shrink-0 rounded-full p-1.5 text-[color:var(--primary)] transition hover:bg-[color:var(--primary-soft)]"
           >
             <ExternalLink size={14} />
           </a>
@@ -111,21 +118,17 @@ export default function TokenOverview({ token }: TokenOverviewProps) {
       )}
 
       <div className="mb-3 grid grid-cols-2 gap-2">
-        <div className="rounded-lg border border-white/10 bg-white/3 p-2">
-          <span className="block text-[9px] uppercase tracking-wide text-gray-500">
-            Pair created
-          </span>
-          <strong className="mt-1 block text-[10px] font-medium text-gray-200">
+        <div className={statCard}>
+          <span className={statLabel}>Pair created</span>
+          <strong className={statValue}>
             {token.pairCreatedAt == null
               ? "Unavailable"
               : new Date(token.pairCreatedAt).toLocaleString()}
           </strong>
         </div>
-        <div className="rounded-lg border border-white/10 bg-white/3 p-2">
-          <span className="block text-[9px] uppercase tracking-wide text-gray-500">
-            Liquidity
-          </span>
-          <strong className="mt-1 block text-[10px] font-medium text-gray-200">
+        <div className={statCard}>
+          <span className={statLabel}>Liquidity</span>
+          <strong className={statValue}>
             {token.metrics.liquidityUsd == null
               ? "Unavailable"
               : new Intl.NumberFormat("en-US", {
@@ -136,35 +139,33 @@ export default function TokenOverview({ token }: TokenOverviewProps) {
                 }).format(token.metrics.liquidityUsd)}
           </strong>
         </div>
-        <div className="rounded-lg border border-white/10 bg-white/3 p-2">
-          <span className="block truncate text-[9px] uppercase tracking-wide text-gray-500">
-            Pooled {token.symbol}
-          </span>
-          <strong className="mt-1 block truncate text-[10px] font-medium text-gray-200">
+        <div className={statCard}>
+          <span className={`${statLabel} truncate`}>Pooled {token.symbol}</span>
+          <strong className={`${statValue} truncate`}>
             {formatAmount(token.metrics.pooledBase)}
           </strong>
         </div>
-        <div className="rounded-lg border border-white/10 bg-white/3 p-2">
-          <span className="block truncate text-[9px] uppercase tracking-wide text-gray-500">
+        <div className={statCard}>
+          <span className={`${statLabel} truncate`}>
             Pooled {token.quoteSymbol ?? "quote"}
           </span>
-          <strong className="mt-1 block truncate text-[10px] font-medium text-gray-200">
+          <strong className={`${statValue} truncate`}>
             {formatAmount(token.metrics.pooledQuote)}
           </strong>
         </div>
       </div>
 
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         {addressRows.map(({ label, address }) => (
           <div
-            className="flex min-w-0 items-center gap-2 rounded-md bg-white/3 px-2 py-1.5"
+            className="flex min-w-0 items-center gap-2 rounded-lg bg-[color:var(--market-surface)] px-2.5 py-2"
             key={label}
           >
-            <span className="w-10 shrink-0 text-[9px] text-gray-500">
+            <span className="w-10 shrink-0 text-[10px] font-medium text-[color:var(--market-muted)]">
               {label}
             </span>
             <span
-              className="min-w-0 flex-1 truncate font-mono text-[9px] text-gray-300"
+              className="min-w-0 flex-1 truncate font-mono text-[10px] text-[color:var(--market-value)]"
               title={address ?? undefined}
             >
               {address ?? "Unavailable"}
@@ -175,7 +176,7 @@ export default function TokenOverview({ token }: TokenOverviewProps) {
               disabled={!address}
               aria-label={`Copy ${label} address`}
               title={`Copy ${label} address`}
-              className="shrink-0 text-gray-500 transition hover:text-emerald-400 disabled:opacity-40"
+              className="shrink-0 rounded-full p-1 text-[color:var(--market-muted)] transition hover:bg-[color:var(--primary-soft)] hover:text-[color:var(--primary)] disabled:opacity-40"
             >
               <Copy size={12} />
             </button>
@@ -187,7 +188,7 @@ export default function TokenOverview({ token }: TokenOverviewProps) {
         <div
           role={copyToast.status === "success" ? "status" : "alert"}
           aria-live={copyToast.status === "success" ? "polite" : "assertive"}
-          className={`fixed bottom-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-md px-4 py-3 text-sm shadow-lg ${
+          className={`fixed bottom-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-xl px-4 py-3 text-sm shadow-lg ${
             copyToast.status === "success"
               ? "bg-green-200 text-gray-900"
               : "bg-red-200 text-red-950"

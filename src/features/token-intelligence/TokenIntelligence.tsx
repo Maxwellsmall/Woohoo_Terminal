@@ -5,6 +5,9 @@ import { useSelectedToken } from "../../app/TokenContext";
 import TokenOverview from "./TokenOverview";
 import TokenMetrics from "./TokenMetrics";
 
+const card =
+  "rounded-2xl border border-[color:var(--market-divider)] bg-[color:var(--terminal-panel)] p-5";
+
 export default function TokenIntelligence() {
   const {
     selectedToken,
@@ -16,11 +19,8 @@ export default function TokenIntelligence() {
 
   if (isLoading) {
     return (
-      <aside
-        role="status"
-        className="rounded-xl border border-white/10 bg-[#101513] p-5"
-      >
-        <p className="text-sm text-gray-400">
+      <aside role="status" className={card}>
+        <p className="text-sm text-[color:var(--market-muted)]">
           Loading DexScreener information…
         </p>
       </aside>
@@ -29,9 +29,11 @@ export default function TokenIntelligence() {
 
   if (error && !selectedToken) {
     return (
-      <aside className="rounded-xl border border-white/10 bg-[#101513] p-5">
-        <h2 className="text-sm font-semibold text-white">Token Intelligence</h2>
-        <p className="mt-4 text-sm text-gray-400">
+      <aside className={card}>
+        <h2 className="text-sm font-semibold text-[color:var(--market-value)]">
+          Token Intelligence
+        </h2>
+        <p className="mt-4 text-sm text-[color:var(--market-muted)]">
           Pair details are unavailable. Retry loading the trading pair in the chart.
         </p>
       </aside>
@@ -40,16 +42,18 @@ export default function TokenIntelligence() {
 
   if (!selectedToken) {
     return (
-      <aside className="rounded-xl border border-white/10 bg-[#101513] p-5">
-        <p className="text-sm text-gray-400">No token information available.</p>
+      <aside className={card}>
+        <p className="text-sm text-[color:var(--market-muted)]">
+          No token information available.
+        </p>
       </aside>
     );
   }
 
   return (
-    <aside className="h-full rounded-xl border border-white/10 bg-[#101513] p-5">
+    <aside className={`h-full ${card}`}>
       <div className="mb-5 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-white">
+        <h2 className="text-base font-semibold text-[color:var(--market-value)]">
           Token Intelligence
         </h2>
 
@@ -60,7 +64,7 @@ export default function TokenIntelligence() {
             aria-label="Refresh token information"
             title="Refresh token information"
             disabled={isRefreshing}
-            className={`text-gray-400 transition hover:text-emerald-400 disabled:opacity-50 ${isRefreshing ? "animate-spin" : ""}`}
+            className={`rounded-full p-1.5 text-[color:var(--market-muted)] transition hover:bg-[color:var(--primary-soft)] hover:text-[color:var(--primary)] disabled:opacity-50 ${isRefreshing ? "animate-spin" : ""}`}
           >
             <RefreshCw size={15} />
           </button>

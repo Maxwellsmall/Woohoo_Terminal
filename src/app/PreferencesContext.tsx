@@ -20,7 +20,7 @@ const PreferencesContext = createContext<PreferencesContextValue | undefined>(un
 function readTheme(): { theme: ThemePreference; error: string | null } {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (!stored) return { theme: "dark", error: null };
+    if (!stored) return { theme: "light", error: null };            // was "dark"
     const value: unknown = JSON.parse(stored);
     if (typeof value === "object" && value !== null && "theme" in value &&
       (value.theme === "dark" || value.theme === "light" || value.theme === "system")) {
@@ -29,7 +29,7 @@ function readTheme(): { theme: ThemePreference; error: string | null } {
   } catch {
     // Use the default theme when preferences cannot be read.
   }
-  return { theme: "dark", error: "Saved theme could not be read. Using dark mode." };
+  return { theme: "light", error: "Saved theme could not be read. Using light mode." };  // was "dark"
 }
 
 function subscribeToSystemTheme(notify: () => void) {
