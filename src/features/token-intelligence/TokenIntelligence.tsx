@@ -8,15 +8,15 @@ import TokenMetrics from "./TokenMetrics";
 const card =
   "rounded-2xl border border-[color:var(--market-divider)] bg-[color:var(--terminal-panel)] p-5";
 
-export default function TokenIntelligence() {
-  const {
+export default function TokenIntelligence({ showMetrics = true }: { showMetrics?: boolean }) {
+    const {
     selectedToken,
     isLoading,
     isRefreshing,
     error,
     refreshTokens,
   } = useSelectedToken();
-
+  
   if (isLoading) {
     return (
       <aside role="status" className={card}>
@@ -73,11 +73,15 @@ export default function TokenIntelligence() {
 
       <TokenOverview token={selectedToken} />
 
-      <TokenMetrics
-        key={selectedToken.id}
-        metrics={selectedToken.metrics}
-        quoteSymbol={selectedToken.quoteSymbol ?? "USD"}
-      />
+      
+      {showMetrics && (
+        <TokenMetrics
+          key={selectedToken.id}
+          metrics={selectedToken.metrics}
+          quoteSymbol={selectedToken.quoteSymbol ?? "USD"}
+        />
+      )}
+      
     </aside>
   );
 }

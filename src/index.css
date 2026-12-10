@@ -191,9 +191,9 @@ button:not(:disabled, [aria-disabled="true"]) {
   min-width: 0;
 }
 
-.terminal-header-nav {
+/* .terminal-header-nav {
   display: contents;
-}
+} */
 
 .terminal-header-pair {
   position: relative;
@@ -488,7 +488,7 @@ button:not(:disabled, [aria-disabled="true"]) {
 }
 
 /* Popovers */
-.terminal-settings-popover,
+/* .terminal-settings-popover,
 .wallet-status {
   position: absolute;
   top: calc(100% + 8px);
@@ -498,7 +498,7 @@ button:not(:disabled, [aria-disabled="true"]) {
   background: var(--terminal-panel);
   color: var(--market-muted);
   box-shadow: var(--shadow-lg);
-}
+} */
 
 .terminal-settings-popover {
   display: grid;
@@ -919,7 +919,60 @@ html:not([data-theme="dark"]) .intelligence-panel [class*="text-amber-200"] {
 .token-market-values dd {
   text-align: right;
 }
+.terminal-header-main {
+  grid-template-areas: "brand nav ticker actions";
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+}
 
+.site-nav {
+  grid-area: nav;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--market-divider);
+  border-radius: 999px;
+  background: var(--terminal-panel);
+  box-shadow: var(--shadow);
+}
+
+.site-nav-link {
+  border-radius: 999px;
+  padding: 6px 14px;
+  color: var(--market-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.site-nav-link:hover { background: var(--primary-soft); color: var(--primary); }
+.site-nav-link.is-active { background: var(--primary); color: #fff; }
+
+.page { padding: 1rem var(--terminal-gutter); }
+.page { padding: 1rem var(--terminal-gutter); }
+.page-narrow { max-width: 40rem; margin-inline: auto; }
+.page-card { padding: 1.25rem; }
+@media (max-width: 75rem) {
+  .terminal-header-ticker { display: none; }
+}
+
+@media (max-width: 47.9375rem) {
+  .site-nav { display: none; }
+  .site-nav.is-open {
+    display: flex;
+    position: absolute;
+    z-index: 40;
+    top: 100%;
+    right: var(--terminal-gutter);
+    left: var(--terminal-gutter);
+    grid-area: auto;
+    flex-direction: column;
+    gap: 2px;
+    border-radius: 16px;
+    padding: 6px;
+    box-shadow: var(--shadow-lg);
+  }
+  .site-nav-link { border-radius: 12px; padding: 12px 14px; font-size: 0.875rem; }
+}
 /* =========================================================
    RESPONSIVE
    ========================================================= */
